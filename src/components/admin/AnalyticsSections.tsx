@@ -104,20 +104,20 @@ export const ProfitCenter = () => {
   let totalSellingPrice = 0;
   let totalShippingCost = 0;
   let totalPayPalFees = 0;
+  let totalSupplierCost = 0;
+  let netProfit = 0;
 
   orders.forEach((o: any) => {
      totalSellingPrice += o.total;
-     totalShippingCost += (o.shippingCost || 0);
-     totalPayPalFees += (o.total * 0.029 + 0.30);
+     // sum up actual data logged in the order snapshot
+     totalShippingCost += (o.shippingCostTotal || 0); 
+     totalPayPalFees += (o.paypalFee || 0);
+     totalSupplierCost += (o.supplierCost || 0);
+     netProfit += (o.netProfit || 0);
   });
 
-  // Since actual CJ Cost isn't stored historically, we derive it from our standard 3x markup assumption
-  // Selling Price = CJ Cost * 3 => CJ Cost = Selling Price / 3
-  const totalCjCost = totalSellingPrice / 3;
-  const netProfit = totalSellingPrice - totalCjCost - totalShippingCost - totalPayPalFees;
-
   const profitData = [
-    { name: 'Cost of Goods', value: totalCjCost, color: '#f43f5e' },
+    { name: 'Cost of Goods', value: totalSupplierCost, color: '#f43f5e' },
     { name: 'Shipping Costs', value: totalShippingCost, color: '#f59e0b' },
     { name: 'PayPal Fees', value: totalPayPalFees, color: '#0ea5e9' },
     { name: 'Net Profit', value: Math.max(0, netProfit), color: '#10b981' }
@@ -137,7 +137,7 @@ export const ProfitCenter = () => {
                </div>
                <div className="flex justify-between items-center p-3 bg-rose-50 dark:bg-rose-900/10 text-rose-700 dark:text-rose-400 rounded-lg border border-rose-100 dark:border-rose-900/30">
                   <span className="text-sm font-medium">- CJ Dropshipping Cost</span>
-                  <span className="font-bold">-${totalCjCost.toFixed(2)}</span>
+                  <span className="font-bold">-${totalSupplierCost.toFixed(2)}</span>
                </div>
                <div className="flex justify-between items-center p-3 bg-orange-50 dark:bg-orange-900/10 text-orange-700 dark:text-orange-400 rounded-lg border border-orange-100 dark:border-orange-900/30">
                   <span className="text-sm font-medium">- Total Shipping Cost</span>

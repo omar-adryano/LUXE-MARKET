@@ -8,6 +8,9 @@ import wishlistRoutes from './wishlistRoutes';
 import paypalRoutes from './paypalRoutes';
 import adminRoutes from './adminRoutes';
 import aliexpressRoutes from './aliexpressRoutes';
+import { Order } from '../models/Order';
+
+import storefrontRoutes from './storefrontRoutes';
 
 const apiRouter = Router();
 
@@ -20,6 +23,43 @@ apiRouter.use('/wishlist', wishlistRoutes);
 apiRouter.use('/paypal', paypalRoutes);
 apiRouter.use('/admin', adminRoutes);
 apiRouter.use('/aliexpress', aliexpressRoutes);
+apiRouter.use('/storefront', storefrontRoutes);
+
+apiRouter.post('/test-order', async (req: any, res: any) => {
+  try {
+    const { items, shippingAddress, subtotal, discountAmount, shippingCost, total } = req.body;
+    
+    const finalItems = items;
+    
+    const order = new Order({
+      user: req.user?._id || undefined,
+      items: finalItems.map((i: any) => ({
+        product: i.product,
+        name: i.name,
+        image: i.image,
+        price: i.price,
+        quantity: i.quantity,
+      })),
+      itemsCount: items.reduce((acc: number, item: any) => acc + item.quantity, 0),
+      itemsSummary: items.map((i: any) => `${i.quantity}x ${i.name}`).join(', '),
+      shippingAddress,
+      paymentMethod: 'Test Bypassed',
+      subtotal,
+      discountAmount,
+      shippingCost,
+      taxRate: 0.08,
+      total,
+      status: 'Processing',
+    });
+    const savedOrder = await order.save();
+    
+    // return success
+    res.json({ success: true, orderId: savedOrder._id });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message, stack: err.stack });
+  }
+});
+
 
 // Shipping cost calculation route
 import { ShippingCache } from '../models/ShippingCache';

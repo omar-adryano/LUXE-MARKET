@@ -103,9 +103,16 @@ export async function createPayPalOrder(
       }
       finalItems.push({
         ...item,
-        product: dbProduct._id
+        product: dbProduct._id,
+        supplierCost: dbProduct.supplierCost || 0,
+        shippingCost: dbProduct.shippingCost || 0,
+        totalCost: dbProduct.totalCost || 0,
+        sellingPrice: item.price,
       });
     }
+
+    let orderSupplierCost = 0;
+    for (const i of finalItems) orderSupplierCost += i.supplierCost * i.quantity;
 
     const order = new Order({
       user: req.user?._id,
@@ -114,6 +121,10 @@ export async function createPayPalOrder(
         name: i.name,
         image: i.image,
         price: i.price,
+        sellingPrice: i.sellingPrice,
+        supplierCost: i.supplierCost,
+        shippingCost: i.shippingCost,
+        totalCost: i.totalCost,
         quantity: i.quantity,
       })),
       itemsCount: items.reduce((acc: number, item: any) => acc + item.quantity, 0),
@@ -122,7 +133,9 @@ export async function createPayPalOrder(
       paymentMethod: 'PayPal',
       subtotal,
       discountAmount,
-      shippingCost,
+      shippingCost, // This is what user paid
+      shippingCostTotal: finalItems.reduce((acc, i) => acc + (i.shippingCost * i.quantity), 0), // actual CJ cost
+      supplierCost: orderSupplierCost,
       taxAmount: (subtotal - discountAmount) * (taxRate || 0),
       total,
       status: 'Pending',
@@ -263,6 +276,37 @@ export async function capturePayPalOrder(
     if (!order) {
       next(new APIError('Order not found', 404));
       return;
+    }
+
+    let extractedFee = 0;
+    let transactionId = '';
+    
+    try {
+      const capture = data.purchase_units?.[0]?.payments?.captures?.[0];
+      if (capture) {
+        transactionId = capture.id || '';
+        if (capture.seller_receivable_breakdown?.paypal_fee?.value) {
+          extractedFee = parseFloat(capture.seller_receivable_breakdown.paypal_fee.value);
+        }
+      }
+    } catch(e) {}
+    
+    if (extractedFee === 0) {
+       // Estimate if unavailable
+       extractedFee = (order.total * 0.029) + 0.3;
+    }
+    
+    order.paypalFee = extractedFee;
+    order.paypalTransactionId = transactionId || data.id || paypalOrderId;
+    
+    // Net profit = Price - CJ Item Cost - CJ Shipping - PayPal Fee
+    order.netProfit = order.total - (order.supplierCost || 0) - (order.shippingCostTotal || 0) - extractedFee;
+
+    // Distribute fee/profit to items for thoroughness
+    for (const item of order.items as any) {
+        let proportion = item.sellingPrice / (order.total || 1);
+        item.paypalFee = extractedFee * proportion;
+        item.netProfit = item.sellingPrice - (item.supplierCost || 0) - (item.shippingCost || 0) - item.paypalFee;
     }
 
     order.status = 'Processing';

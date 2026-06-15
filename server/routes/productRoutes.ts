@@ -8,12 +8,17 @@ import {
   syncProduct,
   recalculatePrices,
   resetPricing,
-  getPricingAudit
+  getPricingAudit,
+  pricingManagerPreview,
+  pricingManagerApply
 } from '../controllers/productController';
 import { protect, admin } from '../middleware/auth';
 import { validateProduct } from '../middleware/validation';
 
 const router = Router();
+
+router.post('/pricing-manager/preview', protect, admin, pricingManagerPreview);
+router.post('/pricing-manager/apply', protect, admin, pricingManagerApply);
 
 router.get('/', getProducts);
 router.get('/pricing-audit', protect, admin, getPricingAudit); // MUST be before /:id

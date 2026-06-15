@@ -8,6 +8,7 @@ export interface Product {
   _id?: string;
   name: string;
   category: string;
+  displayLocations?: string[];
   price: number;
   originalPrice?: number;
   discount?: number;

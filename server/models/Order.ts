@@ -10,6 +10,12 @@ const orderItemSchema = new Schema({
   name: { type: String, required: true },
   quantity: { type: Number, required: true, min: [1, 'Quantity must be at least 1'] },
   price: { type: Number, required: true },
+  sellingPrice: { type: Number },
+  supplierCost: { type: Number, default: 0 },
+  shippingCost: { type: Number, default: 0 },
+  totalCost: { type: Number, default: 0 },
+  paypalFee: { type: Number, default: 0 },
+  netProfit: { type: Number, default: 0 },
   selectedColor: { type: String },
   selectedMaterial: { type: String },
 });
@@ -72,6 +78,25 @@ const orderSchema = new Schema(
     total: {
       type: Number,
       required: true,
+      default: 0.0,
+    },
+    supplierCost: {
+      type: Number,
+      default: 0.0,
+    },
+    shippingCostTotal: { // Avoid collision with existing shippingCost that user paid
+      type: Number,
+      default: 0.0,
+    },
+    paypalFee: {
+      type: Number,
+      default: 0.0,
+    },
+    paypalTransactionId: {
+      type: String,
+    },
+    netProfit: {
+      type: Number,
       default: 0.0,
     },
     status: {

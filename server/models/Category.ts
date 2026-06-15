@@ -20,6 +20,27 @@ const categorySchema = new Schema(
       type: String,
       trim: true,
     },
+    bannerImage: {
+      type: String,
+      trim: true,
+    },
+    bannerLink: {
+      type: String,
+      trim: true,
+    },
+    productLimit: {
+      type: Number,
+      default: 20,
+    },
+    sortMode: {
+      type: String,
+      enum: ['manual', 'auto_newest', 'auto_bestseller', 'auto_price_low_high', 'auto_price_high_low'],
+      default: 'auto_newest',
+    },
+    isVisible: {
+      type: Boolean,
+      default: true,
+    },
   },
   {
     timestamps: true,

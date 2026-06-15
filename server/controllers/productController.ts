@@ -186,45 +186,48 @@ export async function syncProduct(req: Request, res: Response, next: NextFunctio
     }
 
     let stock = 0;
-    let price = 0;
+    let supplierCost = 0;
     let weight = product.weight;
     
     if (cjData.variants && cjData.variants.length > 0) {
        stock = Number(cjData.variants[0].variantKey) || Number(cjData.variants[0].variantInventory) || Number(cjData.variants[0].inventory) || 0;
-       price = Number(cjData.variants[0].variantSellPrice) || Number(cjData.variants[0].sellPrice) || 0;
+       supplierCost = Number(cjData.variants[0].variantSellPrice) || Number(cjData.variants[0].sellPrice) || 0;
        weight = Number(cjData.variants[0].variantWeight) || Number(cjData.variants[0].weight) || weight;
     } else {
        stock = Number(cjData.inventory) || 0;
-       price = Number(cjData.sellPrice) || 0;
+       supplierCost = Number(cjData.sellPrice) || 0;
        weight = Number(cjData.weight) || weight;
     }
 
     product.stock = stock;
     product.weight = weight;
-    if (price > 0 && !product.isManualPrice) {
-      // If we're updating wholesale original price, maybe set originalPrice = price, but the codebase uses it differently
-      // The instructions say Update: Stock, Price, Availability, Weight, Variant data using real CJ product identifier.
-      // But we shouldn't wipe out the margin unless requested.
-      // Actually, instructions for SYNC PRODUCT say: "Update: Stock, Price, Availability, Weight, Variant data using the real CJ product identifier. No mock values."
-      // Since it says "no mock values", we shouldn't use math.random.
+    if (supplierCost > 0) {
+       product.supplierCost = supplierCost;
     }
     
-    // We'll just update stock, price and weight
     if (cjData.productWeight) product.weight = Number(cjData.productWeight);
 
     // Update availability
     product.isPublished = stock > 0;
     
-    // update the original price reference which is CJ's cost
-    if (price > 0) {
-       product.originalPrice = price; 
-       // recalculate logic will handle selling price later
+    if (supplierCost > 0 && !product.isManualPrice) {
+       let shippingCost = product.shippingCost || 0;
+       if (shippingCost === 0 && product.vid) {
+         const cache = await ShippingCache.findOne({ vid: product.vid, countryCode: 'US' });
+         if (cache && cache.shippingCost) {
+           shippingCost = cache.shippingCost;
+         }
+       }
+       const { salePrice, originalPrice } = await PricingEngine.calculatePrice(supplierCost, shippingCost);
+       product.price = salePrice;
+       product.originalPrice = originalPrice;
     }
     
     if (cjData.variants) {
       product.cjVariants = cjData.variants;
     }
 
+    product.lastCostSync = new Date();
     await product.save();
     
     res.json({ success: true, product });
@@ -236,6 +239,8 @@ export async function syncProduct(req: Request, res: Response, next: NextFunctio
 // @desc    Recalculate prices
 // @route   POST /api/products/:id/recalculate-prices
 // @access  Private/Admin
+import { PricingEngine } from '../services/pricingEngine';
+
 export async function recalculatePrices(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
      const product = await Product.findById(req.params.id);
@@ -254,12 +259,6 @@ export async function recalculatePrices(req: Request, res: Response, next: NextF
          return;
      }
 
-     const cjCost = product.originalPrice || 0;
-     if (cjCost <= 0.05) {
-         res.json({ success: true, message: 'Data Error (Price <= 0.05), skipping', status: 'skipped', reason: 'originalPrice <= 0.05' });
-         return;
-     }
-     
      const cache = await ShippingCache.findOne({ vid: product.vid, countryCode: 'US' });
      if (!cache || !cache.shippingCost) {
          res.json({ success: true, message: 'Missing Shipping Data, skipping', status: 'skipped', reason: 'missing ShippingCache' });
@@ -268,21 +267,12 @@ export async function recalculatePrices(req: Request, res: Response, next: NextF
 
      let shippingCost = cache.shippingCost;
 
-     if (shippingCost > 50) {
-         res.json({ success: true, message: 'Heavy item (Shipping > 50), skipping', status: 'skipped', reason: 'shippingCost > 50' });
-         return;
-     }
+     const cjCost = product.supplierCost || 0; // Use the stored real supplier cost
 
-     // Base cost
-     const baseCost = cjCost + shippingCost;
-     
-     // Profit rule: let's add 30% margin
-     const profitMargin = baseCost * 0.30;
-     let sellPrice = (baseCost + 0.30 + profitMargin) / (1 - 0.029);
-     
-     sellPrice = Math.floor(sellPrice) + 0.99;
+     const { salePrice, originalPrice } = await PricingEngine.calculatePrice(cjCost, shippingCost);
 
-     product.price = sellPrice;
+     product.price = salePrice;
+     product.originalPrice = originalPrice;
      await product.save();
 
      res.json({ success: true, product, status: 'recalculated' });
@@ -378,13 +368,21 @@ export async function resetPricing(req: Request, res: Response, next: NextFuncti
           return;
       }
       
-      const cjCost = product.originalPrice; // the field we decided stores original CJ price
-      if (!cjCost || cjCost <= 0) {
-          res.status(400).json({ success: false, message: 'Original CJ cost cannot be located, product skipped.' });
-          return;
+      const cjCost = product.supplierCost || 0;
+      
+      // Attempt to get shipping cost
+      let shippingCost = product.shippingCost || 0;
+      if (shippingCost === 0 && product.vid) {
+          const cache = await ShippingCache.findOne({ vid: product.vid, countryCode: 'US' });
+          if (cache && cache.shippingCost) {
+              shippingCost = cache.shippingCost;
+          }
       }
 
-      product.price = cjCost;
+      const { salePrice, originalPrice } = await PricingEngine.calculatePrice(cjCost, shippingCost);
+
+      product.price = salePrice;
+      product.originalPrice = originalPrice;
       product.isManualPrice = false;
       await product.save();
 
@@ -394,4 +392,118 @@ export async function resetPricing(req: Request, res: Response, next: NextFuncti
   }
 }
 
+export async function pricingManagerPreview(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const { profitTier1, profitTier2, profitTier3 } = req.body;
+    
+    // Fallbacks just in case
+    const t1 = profitTier1 ?? 1;
+    const t2 = profitTier2 ?? 5;
+    const t3 = profitTier3 ?? 10;
 
+    const products = await Product.find({ source: 'cj' });
+    
+    let totalOldPrice = 0;
+    let totalNewPrice = 0;
+    let affectedCount = 0;
+    const samples: any[] = [];
+    
+    for (const p of products) {
+       let supplier = p.supplierCost || 0;
+       let shipping = p.shippingCost || 0;
+       
+       if (shipping === 0 && p.vid) {
+         const cache = await ShippingCache.findOne({ vid: p.vid, countryCode: 'US' });
+         if (cache && cache.shippingCost) {
+            shipping = cache.shippingCost;
+         }
+       }
+       
+       const base = supplier + shipping;
+       let profit = base <= 50 ? t1 : (base <= 100 ? t2 : t3);
+       
+       let salePrice = base + profit;
+       
+       if (salePrice !== p.price) {
+           affectedCount++;
+           totalOldPrice += (p.price || 0);
+           totalNewPrice += salePrice;
+           
+           if (samples.length < 5) {
+               samples.push({
+                   name: p.name,
+                   oldPrice: p.price,
+                   newPrice: salePrice
+               });
+           }
+       }
+    }
+    
+    res.json({
+        success: true,
+        preview: {
+            affectedCount,
+            avgOldPrice: affectedCount > 0 ? (totalOldPrice / affectedCount) : 0,
+            avgNewPrice: affectedCount > 0 ? (totalNewPrice / affectedCount) : 0,
+            samples
+        }
+    });
+
+  } catch(error) {
+      next(error);
+  }
+}
+
+export async function pricingManagerApply(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const { profitTier1, profitTier2, profitTier3 } = req.body;
+    
+    const StorefrontConfig = mongoose.model('StorefrontConfig');
+    let config = await StorefrontConfig.findOne().sort({ createdAt: -1 });
+    if (!config) {
+       config = new StorefrontConfig();
+    }
+    config.profitTier1 = profitTier1;
+    config.profitTier2 = profitTier2;
+    config.profitTier3 = profitTier3;
+    await config.save();
+
+    const t1 = profitTier1 ?? 1;
+    const t2 = profitTier2 ?? 5;
+    const t3 = profitTier3 ?? 10;
+
+    const products = await Product.find({ source: 'cj' });
+    let updatedCount = 0;
+    
+    for (const p of products) {
+       let supplier = p.supplierCost || 0;
+       let shipping = p.shippingCost || 0;
+       
+       if (shipping === 0 && p.vid) {
+         const cache = await ShippingCache.findOne({ vid: p.vid, countryCode: 'US' });
+         if (cache && cache.shippingCost) {
+            shipping = cache.shippingCost;
+         }
+       }
+       
+       const base = supplier + shipping;
+       let profit = base <= 50 ? t1 : (base <= 100 ? t2 : t3);
+       
+       let salePrice = base + profit;
+       
+       p.price = salePrice;
+       p.originalPrice = salePrice;
+       p.isManualPrice = false;
+       await p.save();
+       updatedCount++;
+    }
+    
+    res.json({
+       success: true,
+       updatedCount
+    });
+
+  } catch(error) {
+      next(error);
+  }
+}

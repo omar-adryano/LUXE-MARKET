@@ -13,6 +13,10 @@ const productSchema = new Schema(
       required: [true, 'Please provide a category name'],
       trim: true,
     },
+    displayLocations: {
+      type: [String],
+      default: [],
+    },
     cjCategory: {
       type: String,
       trim: true,
@@ -143,6 +147,25 @@ const productSchema = new Schema(
     cjVariants: {
       type: [Schema.Types.Mixed],
       default: []
+    },
+    supplierCost: {
+      type: Number,
+      default: 0
+    },
+    shippingCost: {
+      type: Number,
+      default: 0
+    },
+    totalCost: {
+      type: Number,
+      default: 0
+    },
+    supplierSource: {
+      type: String,
+      trim: true
+    },
+    lastCostSync: {
+      type: Date
     }
   },
   {

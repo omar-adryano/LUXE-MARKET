@@ -6,11 +6,16 @@ import {
   syncAliExpressPrices, 
   syncAliExpressFulfillment,
   searchCJProducts,
-  importCJProduct
+  importCJProduct,
+  getStorefrontConfig,
+  updateStorefrontConfig
 } from '../controllers/adminController';
 import { protect, admin } from '../middleware/auth';
 
 const router = Router();
+
+router.get('/storefront', protect, admin, getStorefrontConfig);
+router.put('/storefront', protect, admin, updateStorefrontConfig);
 
 // Protect all admin dashboard routes with JWT and Admin checks
 router.get('/dashboard-stats', protect, admin, getDashboardStats);

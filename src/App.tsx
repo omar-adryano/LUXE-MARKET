@@ -33,6 +33,7 @@ import {
 
 // Inner App with active view rendering and transition wrapper
 const AppContent: React.FC = () => {
+  const isPreviewModeInitial = new URLSearchParams(window.location.search).get('preview') === 'true';
   const { activeView, user, setActiveView, toastMessage } = useApp();
   const [isDbHealthy, setIsDbHealthy] = useState<boolean | null>(null);
   const [isRetrying, setIsRetrying] = useState<boolean>(false);
@@ -117,6 +118,8 @@ const AppContent: React.FC = () => {
     });
   };
 
+  const isPreviewMode = new URLSearchParams(window.location.search).get('preview') === 'true';
+
   const renderActiveView = () => {
     switch (activeView) {
       case 'home':
@@ -182,10 +185,10 @@ const AppContent: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#f4f4f4] text-slate-900 transition-colors duration-300 dark:bg-zinc-950 dark:text-zinc-50 font-sans">
+    <div className={`min-h-screen flex flex-col transition-colors duration-300 font-sans ${isPreviewMode ? 'bg-[#f2f4f8]' : 'bg-[#f4f4f4] text-slate-900 dark:bg-zinc-950 dark:text-zinc-50'}`}>
       
       {/* Navigation Layer */}
-      <Navbar />
+      {!isPreviewMode && <Navbar />}
 
       {/* Database Connection Warning Alert Banner - Detailed Dashboard View when fails */}
       {isDbHealthy === false ? (
@@ -336,7 +339,7 @@ const AppContent: React.FC = () => {
       ) : (
         <>
           {/* Main Content Area */}
-          <main className="flex-grow mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 py-8 animate-fade-in">
+          <main className={isPreviewMode ? 'flex-grow w-full' : 'flex-grow mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 py-8 animate-fade-in'}>
             <div id="route-transition-container">
               {renderActiveView()}
             </div>
@@ -345,7 +348,7 @@ const AppContent: React.FC = () => {
       )}
 
       {/* Footer Level */}
-      <Footer />
+      {!isPreviewMode && <Footer />}
 
       {/* App-Wide Toast Notification */}
       {toastMessage && (
@@ -368,16 +371,18 @@ const AppContent: React.FC = () => {
 };
 
 export default function App() {
-  const [paypalClientId, setPaypalClientId] = useState<string | null>(null);
+  const [paypalClientId, setPaypalClientId] = useState<string>('test');
 
   useEffect(() => {
     fetch('/api/paypal/config')
       .then(r => r.json())
-      .then(d => setPaypalClientId(d.clientId || 'test'))
-      .catch(() => setPaypalClientId('test'));
+      .then(d => {
+        if (d.clientId) {
+           setPaypalClientId(d.clientId);
+        }
+      })
+      .catch(console.error);
   }, []);
-
-  if (!paypalClientId) return null;
 
   return (
     <PayPalScriptProvider options={{ clientId: paypalClientId, currency: "USD", intent: "capture" }}>

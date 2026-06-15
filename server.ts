@@ -143,7 +143,7 @@ async function startServer() {
   startShippingSyncJob();
 
   // Health endpoint checks
-  app.get('/api/health', async (req, res) => {
+  app.get('/api/health', async (req, res) => { if(req.query.error) fs.appendFileSync('ui-error.log', req.query.error + '\\n');
     try {
       const mongooseModule = await import('mongoose');
       let isConnected = mongooseModule.default.connection.readyState === 1;

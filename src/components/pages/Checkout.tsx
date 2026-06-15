@@ -522,6 +522,69 @@ export const Checkout: React.FC = () => {
                     </div>
 
                     <div className="w-full max-w-sm mx-auto pt-2 text-left">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            if (!firstName || !lastName || !email || !country || !streetAddress || !city || !stateRegion || !zipCode || !phone) {
+                              setPaypalError("Please complete your delivery details before bypassing.");
+                              return;
+                            }
+                            const shippingAddress = {
+                              fullName: `${firstName} ${lastName}`,
+                              firstName: firstName,
+                              lastName: lastName,
+                              street: `${streetAddress} ${apartmentUnit}`.trim(),
+                              apartmentUnit: apartmentUnit,
+                              city: city,
+                              state: stateRegion,
+                              zipCode: zipCode,
+                              country: country,
+                              phone: phone,
+                              email: email,
+                            };
+                            const items = cart.map(item => ({
+                              product: item.product.id || item.product._id,
+                              name: item.product.name,
+                              quantity: item.quantity,
+                              price: item.product.price,
+                              selectedColor: item.selectedColor || 'Default',
+                              selectedMaterial: item.selectedMaterial || 'Default',
+                              image: item.product.image
+                            }));
+                            const token = localStorage.getItem('morvex_token');
+                            const res = await fetch('/api/test-order', {
+                              method: 'POST',
+                              headers: {
+                                'Content-Type': 'application/json',
+                                ...(token && { 'Authorization': `Bearer ${token}` })
+                              },
+                              body: JSON.stringify({
+                                items,
+                                shippingAddress,
+                                subtotal,
+                                discountAmount,
+                                shippingCost,
+                                taxRate: 0.08,
+                                total: totalAmount,
+                              })
+                            });
+                            const resData = await res.json();
+                            if(res.ok && resData.orderId) {
+                               setNewOrderCode(resData.orderId);
+                               clearCart();
+                               setCheckoutStep('success');
+                            } else {
+                               setPaypalError(resData.message || resData.error || 'Test order bypass failed');
+                            }
+                          } catch (e: any) {
+                            setPaypalError('Execution error: ' + String(e));
+                          }
+                        }}
+                        className="w-full rounded-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-sm py-3 transition-colors mb-4"
+                      >
+                        DEV MODE: Bypass Checkout (No Payment)
+                      </button>
                       {isPending && !paypalTimeout && !paypalErrorState && (
                         <div className="py-2.5 flex flex-col items-center justify-center space-y-2">
                           <span className="inline-block h-4 w-4 rounded-full border-2 border-zinc-300 border-t-zinc-950 animate-spin"></span>

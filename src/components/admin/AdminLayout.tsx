@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { 
   LayoutDashboard, ShoppingCart, Package, Grid, 
   DollarSign, Truck, Users, BarChart2, FileText, 
-  Settings, Link as LinkIcon, Search, Bell, Sun, Moon 
+  Settings, Link as LinkIcon, Search, Bell, Sun, Moon, Layout, LayoutGrid
 } from 'lucide-react';
 import { useAdminData } from './AdminDataContext';
 
@@ -31,6 +31,8 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
     { id: 'orders', label: 'Orders', icon: ShoppingCart },
     { id: 'reports', label: 'Reports', icon: FileText },
     { id: 'settings', label: 'Settings', icon: Settings },
+    { id: 'cms', label: 'Homepage Content', icon: Layout },
+    { id: 'builder', label: 'Homepage Builder', icon: LayoutGrid },
     { id: 'cj', label: 'CJ Dropshipping', icon: LinkIcon },
   ];
 

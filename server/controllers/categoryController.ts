@@ -75,3 +75,40 @@ export async function deleteCategory(
     next(error);
   }
 }
+
+// @desc    Update a category
+// @route   PUT /api/categories/:id
+// @access  Private/Admin
+export async function updateCategory(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const { name, description, bannerImage, bannerLink, productLimit, isVisible, sortMode } = req.body;
+    
+    let category = await Category.findById(req.params.id);
+    if (!category) {
+      next(new APIError('Category not found', 404));
+      return;
+    }
+
+    if (name) category.name = name;
+    if (description !== undefined) category.description = description;
+    if (bannerImage !== undefined) category.bannerImage = bannerImage;
+    if (bannerLink !== undefined) category.bannerLink = bannerLink;
+    if (productLimit !== undefined) category.productLimit = productLimit;
+    if (isVisible !== undefined) category.isVisible = isVisible;
+    if (sortMode !== undefined) category.sortMode = sortMode;
+
+    await category.save();
+
+    res.json({
+      success: true,
+      category,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+

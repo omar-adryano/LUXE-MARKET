@@ -1,11 +1,7 @@
 {
   "name": "Morvex",
   "description": "Luxe Market E-commerce Platform",
-  "requestFramePermissions": [
-    "camera",
-    "microphone",
-    "geolocation"
-  ],
+  "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
   ]

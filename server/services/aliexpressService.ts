@@ -1,6 +1,8 @@
 import fetch from 'node-fetch';
 import { APIError } from '../middleware/errorHandler';
 import { Product } from '../models/Product';
+import { CJShippingService } from './cjShippingService';
+import { PricingEngine } from './pricingEngine';
 
 /**
  * Service to interact with CJ Dropshipping API (replacing AliExpress RapidAPI)
@@ -60,20 +62,52 @@ export class CJDropshippingService {
   static async getProducts(keyword: string = '', page: number = 1) {
     try {
       const token = await this.getAccessToken();
-      // Using /product/trend/list if keyword is ignored
-      const response = await fetch(`${this.BASE_URL}/product/list?pageNum=${page}&pageSize=50` + (keyword ? `&keyword=${encodeURIComponent(keyword)}` : ''), {
+      const maxKeywordLength = 100;
+      const safeKeyword = keyword.length > maxKeywordLength ? keyword.substring(0, maxKeywordLength) : keyword;
+      const encodedKeyword = safeKeyword ? encodeURIComponent(safeKeyword) : '';
+      // Always pass keyWord to CJ API, though it might be ignored without strict params.
+      const url = `${this.BASE_URL}/product/list?pageNum=${page}&pageSize=50${encodedKeyword ? `&keyword=${encodedKeyword}` : ''}`;
+      
+      // limit url logging length
+      const displayUrl = url.length > 200 ? url.substring(0, 200) + '...' : url;
+      console.log(`[CJDropshipping] Searching payload: GET ${displayUrl}`);
+      
+      const response = await fetch(url, {
         headers: { 'CJ-Access-Token': token }
       });
 
       const data = await response.json() as any;
+      console.log(`[CJDropshipping] Response: status ${response.status}, success body: ${data.success}, items: ${data.data?.list?.length || 0}`);
+      
       if (!data.success) {
         throw new Error(data.message || 'Product search failed');
+      }
+      
+      if (keyword && data.data && data.data.list) {
+          // Fallback logic cleanup: If we provided a keyword, but the returned results don't contain it,
+          // CJ API probably ignored the keyword and returned random trending items.
+          // Filter to strictly match the keyword to avoid displaying unrelated random products.
+          const searchTerms = keyword.toLowerCase().split(/\s+/).filter(w => w.length > 1);
+          
+          if (searchTerms.length > 0) {
+              const exactFiltered = data.data.list.filter((p: any) => {
+                  const text = `${p.productNameEn || ''} ${p.categoryName || ''}`.toLowerCase();
+                  return searchTerms.some(term => text.includes(term));
+              });
+              
+              if (exactFiltered.length === 0) {
+                 const displayKeyword = keyword.length > 50 ? keyword.substring(0, 50) + '...' : keyword;
+                 return { pageNum: 1, total: 0, list: [], message: `CJ Dropshipping API returned 0 legitimate results for product keyword "${displayKeyword}". Try fetching by exact Product URL.` };
+              }
+              // Replace the list with our filtered list
+              data.data.list = exactFiltered;
+          }
       }
 
       return data.data; // Usually an object with { pageNum, total, list: [...] }
     } catch (error: any) {
       console.error('[CJDropshipping.getProducts] error:', error);
-      throw new APIError(`Failed to fetch products from CJ Dropshipping: ${error.message}`, 500);
+      throw new APIError(error.message || `Failed to fetch products from CJ Dropshipping`, 500);
     }
   }
 
@@ -115,29 +149,6 @@ export class CJDropshippingService {
         throw new APIError('Product is already imported', 409);
       }
 
-      const getPrices = () => {
-         let p = 0;
-         if (info.sellPrice) p = Number(info.sellPrice);
-         else if (info.variants && info.variants.length > 0) p = Number(info.variants[0].variantSellPrice) || Number(info.variants[0].sellPrice) || 0;
-         
-         let basePrice = isNaN(p) || p <= 0 ? 10 : p; // fallback to 10 if parsed as NaN
-         let salePrice = basePrice * 3;
-         if (salePrice < 4.99) salePrice = 4.99;
-         
-         // Round to .99 ending
-         salePrice = Math.floor(salePrice) + 0.99;
-
-         // Target discount range: 15%–35%
-         // If sale is 20% off original, then original = sale / 0.8
-         // discount between 15% and 35% means original is sale / (1 - discountPercentage)
-         // where discountPercentage is random between 0.15 and 0.35
-         const discount = 0.15 + Math.random() * 0.20;
-         let originalPrice = salePrice / (1 - discount);
-         originalPrice = Math.floor(originalPrice) + 0.99;
-
-         return { salePrice, originalPrice };
-      };
-
       let finalImage = fallbackImage || info.productImageSet?.[0] || info.bigImage || '';
       if (!fallbackImage && info.productImage) {
         try {
@@ -149,7 +160,24 @@ export class CJDropshippingService {
         }
       }
 
-      const { salePrice, originalPrice } = getPrices();
+      let supplierCost = 0;
+      if (info.sellPrice) supplierCost = Number(info.sellPrice);
+      else if (info.variants && info.variants.length > 0) supplierCost = Number(info.variants[0].variantSellPrice) || Number(info.variants[0].sellPrice) || 0;
+      
+      let shippingCost = 0;
+      const vid = info.variants?.[0]?.vid || '';
+      
+      if (vid) {
+        // Automatically fetch real shipping cost to US as baseline
+        const fetchedShippingCost = await CJShippingService.updateCacheForVariant(vid, 'US');
+        if (fetchedShippingCost !== null) {
+          shippingCost = fetchedShippingCost;
+        }
+      }
+      
+      let totalCost = supplierCost + shippingCost;
+      
+      const { salePrice, originalPrice } = await PricingEngine.calculatePrice(supplierCost, shippingCost);
 
       const importedProductData = {
          name: info.productNameEn || info.productName,
@@ -157,6 +185,11 @@ export class CJDropshippingService {
          cjCategory: info.categoryName || 'Imported CJ',
          price: salePrice,
          originalPrice: originalPrice,
+         supplierCost: supplierCost,
+         shippingCost: shippingCost,
+         totalCost: totalCost,
+         supplierSource: 'cj',
+         lastCostSync: new Date(),
         image: finalImage,
         thumbnails: info.productImageSet || [],
         description: info.remark || info.productNameEn,
@@ -171,7 +204,9 @@ export class CJDropshippingService {
         cjVariants: info.variants || [],
       };
 
+      console.log(`[CJ Import] Preparing to save product. Payload:`, JSON.stringify(importedProductData).substring(0, 200) + '...');
       const product = await Product.create(importedProductData);
+      console.log(`[CJ Import] Database insert successful. Inserted ID: ${product._id}`);
       return product;
     } catch (error: any) {
       if (error instanceof APIError) {

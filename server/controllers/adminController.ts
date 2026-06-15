@@ -187,12 +187,56 @@ export async function searchCJProducts(
 ): Promise<void> {
   try {
     const keyword = (req.query.keyword as string) || '';
-    if (!keyword) {
+    if (!keyword.trim()) {
       res.status(400).json({ success: false, message: 'Keyword is required' });
       return;
     }
-    const data = await CJDropshippingService.getProducts(keyword, 1);
-    res.json({ success: true, list: data?.list || [] });
+    
+    // Feature 5 & 6: If a CJ product URL is pasted, fetch that exact product instead of performing a generic search.
+    let productIdMatch = null;
+    try {
+      new URL(keyword);
+      // It's a valid URL string
+      const match = keyword.match(/-p-([A-Za-z0-9-]+)\.html/);
+      if (match) {
+         productIdMatch = match[1];
+      } else {
+         const match2 = keyword.match(/\/([A-Za-z0-9]+)\.html/);
+         if (match2 && !isNaN(Number(match2[1]))) {
+            productIdMatch = match2[1];
+         }
+      }
+    } catch(e) {}
+    
+    if (productIdMatch) {
+       console.log(`[CJ Search] URL detected, extracted product ID: ${productIdMatch}`);
+       const info = await CJDropshippingService.getProductInfo(productIdMatch);
+       if (info && info.pid) {
+           res.json({ success: true, list: [info] });
+           return;
+       }
+    }
+
+    // Try extracting keyword from URL slug as a fallback
+    let searchWord = keyword;
+    try {
+        if (keyword.startsWith('http')) {
+           const parsed = new URL(keyword);
+           const parts = parsed.pathname.split('/');
+           const lastPart = parts.pop() || '';
+           let clean = lastPart.replace(/\.html$/, '');
+           clean = clean.replace(/-p-[A-Za-z0-9]+$/, '');
+           clean = clean.replace(/-[0-9]+$/, '');
+           searchWord = clean.replace(/-/g, ' ').trim();
+        }
+    } catch (e) {}
+
+    const data = await CJDropshippingService.getProducts(searchWord, 1);
+    if (data?.message && data?.list?.length === 0) {
+       res.json({ success: false, message: data.message, list: [] });
+    } else {
+       res.json({ success: true, list: data?.list || [] });
+    }
   } catch (error) {
     next(error);
   }
@@ -255,6 +299,46 @@ export async function syncAliExpressFulfillment(
       success: true,
       message: `Fulfillment sync complete. Updated ${updatedCount} orders from CJ Dropshipping.`
     });
+  } catch (error) {
+    next(error);
+  }
+}
+
+import { StorefrontConfig } from '../models/StorefrontConfig';
+
+export async function getStorefrontConfig(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
+  try {
+    let config = await StorefrontConfig.findOne().sort({ createdAt: -1 });
+    if (!config) {
+      config = new StorefrontConfig();
+      await config.save();
+    }
+    res.json({ success: true, config });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function updateStorefrontConfig(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
+  try {
+    let config = await StorefrontConfig.findOne().sort({ createdAt: -1 });
+    if (!config) {
+      config = new StorefrontConfig();
+    }
+    
+    // Update fields
+    if (req.body.heroSlides !== undefined) config.heroSlides = req.body.heroSlides;
+    if (req.body.promoCards !== undefined) config.promoCards = req.body.promoCards;
+    if (req.body.featuredBanners !== undefined) config.featuredBanners = req.body.featuredBanners;
+    if (req.body.megaDeals !== undefined) config.megaDeals = req.body.megaDeals;
+    if (req.body.categorySections !== undefined) config.categorySections = req.body.categorySections;
+    if (req.body.profitTier1 !== undefined) config.profitTier1 = req.body.profitTier1;
+    if (req.body.profitTier2 !== undefined) config.profitTier2 = req.body.profitTier2;
+    if (req.body.profitTier3 !== undefined) config.profitTier3 = req.body.profitTier3;
+    if (req.body.settings !== undefined) config.settings = req.body.settings;
+    
+    await config.save();
+    res.json({ success: true, config });
   } catch (error) {
     next(error);
   }

@@ -16,14 +16,8 @@ export const DashboardOverview = () => {
   // Custom metrics calculation
   const totalRevenue = stats?.totalRevenue || 0;
   
-  // Fake net profit computation mathematically derived from real variables (since historical real cost is not stored)
-  // Let's assume CJ Cost averages 33% of sell price, and shipping takes 15%
-  // Or we can just calculate literal profit if we want:
-  const paypalFeeSum = orders.reduce((acc, o) => acc + (o.total * 0.029 + 0.30), 0);
-  const orderShippingCostSum = orders.reduce((acc, o) => acc + (o.shippingCost || 0), 0);
-  // Estimate average cost of goods sold based on typical markup for the stored total
-  const estimatedCogs = totalRevenue * 0.33; 
-  const netProfit = totalRevenue - estimatedCogs - orderShippingCostSum - paypalFeeSum;
+  // Real computation from actual logged netProfit in DB
+  const netProfit = orders.reduce((acc, o) => acc + (o.netProfit || 0), 0);
 
   const kpis = [
     { title: 'Total Revenue', value: `$${totalRevenue.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2,})}`, trend: '+12.5%', icon: DollarSign, color: 'text-emerald-500' },

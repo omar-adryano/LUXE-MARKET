@@ -228,8 +228,9 @@ export const ProductDetail: React.FC = () => {
       <div className="grid grid-cols-1 gap-8 lg:gap-14 lg:grid-cols-12">
         
         {/* Gallery / Interactive Left Panels - 7 columns */}
-        <div className="lg:col-span-7 flex flex-col-reverse lg:flex-row gap-4 lg:gap-6">
-          {/* Photo Deck / Thumbnail Strips */}
+        <div className="lg:col-span-7 flex flex-col gap-6 lg:gap-8">
+          <div className="flex flex-col-reverse lg:flex-row gap-4 lg:gap-6">
+            {/* Photo Deck / Thumbnail Strips */}
           <div className="flex lg:flex-col gap-3 overflow-x-auto lg:overflow-y-auto pb-2 lg:pb-0 scrollbar-none w-full lg:w-24 shrink-0">
             {itemThumbnails.map((thumbUrl, idx) => {
               const isVideo = selectedProduct.videoUrl && thumbUrl === selectedProduct.videoUrl;
@@ -239,7 +240,7 @@ export const ProductDetail: React.FC = () => {
                   onClick={() => setActiveThumbnail(thumbUrl)}
                   className={`relative flex items-center justify-center aspect-square flex-shrink-0 w-20 lg:w-full overflow-hidden rounded-xl border-2 transition-all ${
                     activeThumbnail === thumbUrl 
-                      ? 'border-[#2563eb] shadow-sm' 
+                      ? 'border-black dark:border-white shadow-sm' 
                       : 'border-transparent bg-slate-100 hover:border-slate-300 dark:bg-zinc-900 dark:hover:border-zinc-700'
                   }`}
                 >
@@ -283,7 +284,7 @@ export const ProductDetail: React.FC = () => {
             
             {/* Discount Percentage Floating badge */}
             {((selectedProduct.originalPrice && selectedProduct.originalPrice > selectedProduct.price) || selectedProduct.discount) ? (
-              <span className="absolute z-10 left-4 top-4 rounded-full bg-red-600 px-3 py-1 text-xs font-bold text-white tracking-wide shadow-sm">
+              <span className="absolute z-10 left-4 top-4 rounded-full bg-black px-4 py-1.5 text-xs font-semibold text-white tracking-widest uppercase shadow-sm dark:bg-white dark:text-black">
                 Save {selectedProduct.originalPrice && selectedProduct.originalPrice > selectedProduct.price
                   ? Math.round(((selectedProduct.originalPrice - selectedProduct.price) / selectedProduct.originalPrice) * 100)
                   : selectedProduct.discount}%
@@ -310,53 +311,7 @@ export const ProductDetail: React.FC = () => {
                </button>
             </div>
           </div>
-        </div>
-
-        {/* Configurations & Spec Panel Right - 5 columns */}
-        <div className="lg:col-span-5 space-y-8 sticky top-24 self-start pb-10">
-          
-          {/* Header Info */}
-          <div className="space-y-4">
-            <span className="inline-block px-2.5 py-1 rounded-full bg-slate-100 dark:bg-zinc-900 font-mono text-[9px] uppercase tracking-widest text-[#2563eb] font-bold">
-               {selectedProduct.category}
-            </span>
-            <h1 className="font-sans text-3xl sm:text-4xl font-bold leading-tight tracking-tight text-slate-900 dark:text-white">
-               {selectedProduct.name}
-            </h1>
-            
-            <div className="flex flex-wrap items-center gap-4 text-sm">
-               <div className="flex items-center gap-1.5">
-                  <div className="flex text-[#2563eb]">
-                     <Star className="h-4 w-4 fill-current" />
-                     <Star className="h-4 w-4 fill-current" />
-                     <Star className="h-4 w-4 fill-current" />
-                     <Star className="h-4 w-4 fill-current" />
-                     <Star className="h-4 w-4 fill-current" />
-                  </div>
-                  <span className="font-semibold text-slate-900 dark:text-white">{selectedProduct.rating?.toFixed(1) || '4.9'}</span>
-                  <span className="text-slate-500 dark:text-zinc-400">({selectedProduct.numReviews || 128} Reviews)</span>
-               </div>
-               <div className="h-4 w-px bg-slate-300 dark:bg-zinc-700 hidden sm:block"></div>
-               <div className="flex items-center gap-1.5 text-slate-600 dark:text-zinc-400 text-sm">
-                  <Sparkles className="h-4 w-4 text-amber-500" />
-                  <span>Over 1,000+ Sold</span>
-               </div>
-            </div>
-          </div>
-
-          {/* Pricing area */}
-          <div className="flex items-center flex-wrap gap-3 pb-6 border-b border-slate-100 dark:border-zinc-900">
-            <span className="text-4xl font-bold text-slate-900 dark:text-white">${selectedProduct.price.toFixed(2)}</span>
-            {selectedProduct.originalPrice && selectedProduct.originalPrice > selectedProduct.price && (
-              <>
-                <span className="text-lg text-slate-400 line-through font-medium dark:text-zinc-500">${selectedProduct.originalPrice.toFixed(2)}</span>
-                <span className="rounded bg-red-100 px-2.5 py-0.5 text-xs font-bold text-red-700 dark:bg-red-500/10 dark:text-red-400">
-                  Save ${(selectedProduct.originalPrice - selectedProduct.price).toFixed(2)}
-                </span>
-              </>
-            )}
-          </div>
-
+        
           {/* Dynamic Variant Configs */}
           <div className="space-y-6">
             {hasVariants ? (
@@ -374,18 +329,13 @@ export const ProductDetail: React.FC = () => {
                         <button
                           key={i}
                           onClick={() => handlePartSelect(dimIndex, val)}
-                          className={`relative px-5 py-2.5 rounded-full text-sm font-medium transition-all ${
+                          className={`relative px-5 py-2.5 rounded-xl text-sm font-medium transition-all ${
                             isSelected
-                              ? 'border-2 border-[#2563eb] bg-blue-50 text-[#2563eb] dark:border-[#2563eb] dark:bg-[#2563eb]/10 dark:text-white'
-                              : 'border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-zinc-700'
+                              ? 'border-2 border-black bg-black text-white dark:border-white dark:bg-white dark:text-black'
+                              : 'border border-slate-200 bg-white text-slate-700 hover:border-black hover:text-black dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-white dark:hover:text-white'
                           }`}
                         >
                           {val}
-                          {isSelected && (
-                             <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#2563eb] text-white">
-                                <Check className="h-2.5 w-2.5" />
-                             </span>
-                          )}
                         </button>
                       );
                     })}
@@ -408,7 +358,7 @@ export const ProductDetail: React.FC = () => {
                             key={i}
                             onClick={() => setSelectedColor(name)}
                             className={`h-10 w-10 rounded-full border-2 transition-all ring-offset-2 dark:ring-offset-zinc-950 ${
-                              isSelected ? 'border-white ring-2 ring-[#2563eb] scale-110' : 'border-slate-200 hover:scale-105'
+                              isSelected ? 'border-white ring-2 ring-black dark:ring-white scale-110' : 'border-slate-200 hover:scale-105'
                             }`}
                             style={{ backgroundColor: colHex }}
                             title={name}
@@ -430,12 +380,11 @@ export const ProductDetail: React.FC = () => {
                           onClick={() => setSelectedMaterial(mat)}
                           className={`flex items-center justify-between rounded-xl border p-4 text-left text-sm font-medium transition-all ${
                             selectedMaterial === mat
-                              ? 'border-[#2563eb] bg-blue-50 text-[#2563eb] dark:border-[#2563eb] dark:bg-[#2563eb]/10 dark:text-white'
-                              : 'border-slate-200 text-slate-700 hover:border-slate-300 dark:border-zinc-800 dark:text-zinc-300'
+                              ? 'border-2 border-black bg-black text-white dark:border-white dark:bg-white dark:text-black'
+                              : 'border-slate-200 text-slate-700 hover:border-black hover:text-black dark:border-zinc-800 dark:text-zinc-300 dark:hover:border-white dark:hover:text-white'
                           }`}
                         >
                           <span>{mat}</span>
-                          {selectedMaterial === mat && <Check className="h-5 w-5" />}
                         </button>
                       ))}
                     </div>
@@ -445,130 +394,165 @@ export const ProductDetail: React.FC = () => {
             )}
           </div>
 
+        </div>
+      </div>
+
+        {/* Configurations & Spec Panel Right - 5 columns */}
+        <div className="lg:col-span-5 space-y-8 sticky top-24 self-start pb-10">
+          
+          {/* Header Info */}
+          <div className="space-y-3 relative">
+            <span className="text-[10px] sm:text-xs font-mono uppercase tracking-[0.2em] text-slate-500 block dark:text-zinc-400">
+               {selectedProduct.category}
+            </span>
+            <h1 className="font-sans text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight text-black dark:text-white mb-2">
+               {selectedProduct.name}
+            </h1>
+            
+            <div className="flex flex-wrap items-center gap-2 text-sm text-slate-500 dark:text-zinc-400">
+               <div className="flex items-center gap-1.5">
+                  <div className="flex text-black dark:text-white">
+                     <Star className="h-4 w-4 fill-current" />
+                     <Star className="h-4 w-4 fill-current" />
+                     <Star className="h-4 w-4 fill-current" />
+                     <Star className="h-4 w-4 fill-current" />
+                     <Star className="h-4 w-4 fill-current text-slate-300 dark:text-zinc-600" />
+                  </div>
+                  <span className="font-medium text-black dark:text-white">{selectedProduct.rating?.toFixed(1) || '4.9'}</span>
+                  <span>({selectedProduct.numReviews || 128} Reviews)</span>
+               </div>
+            </div>
+          </div>
+
+          {/* Pricing area */}
+          <div className="pt-2">
+            <div className="flex items-end gap-3 mb-3">
+              <span className="text-4xl lg:text-5xl font-medium tracking-tight text-black dark:text-white">
+                ${selectedProduct.price.toFixed(2)}
+              </span>
+              {selectedProduct.originalPrice && selectedProduct.originalPrice > selectedProduct.price && (
+                  <span className="text-lg text-slate-400 line-through pb-1 dark:text-zinc-500">
+                    ${selectedProduct.originalPrice.toFixed(2)}
+                  </span>
+              )}
+            </div>
+          </div>
+
+          {/* Trust Badges (Minimal Line) */}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pb-6 border-b border-slate-200 dark:border-zinc-800">
+            <div className="flex items-center gap-1.5">
+               <Check className="h-3.5 w-3.5 text-black dark:text-white" />
+               <span className="text-xs font-medium text-slate-600 dark:text-zinc-300">Secure Checkout</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+               <Check className="h-3.5 w-3.5 text-black dark:text-white" />
+               <span className="text-xs font-medium text-slate-600 dark:text-zinc-300">Global Shipping</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+               <Check className="h-3.5 w-3.5 text-black dark:text-white" />
+               <span className="text-xs font-medium text-slate-600 dark:text-zinc-300">Order Tracking</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+               <Check className="h-3.5 w-3.5 text-black dark:text-white" />
+               <span className="text-xs font-medium text-slate-600 dark:text-zinc-300">Buyer Protection</span>
+            </div>
+          </div>
+
+          {/* Integrated Fulfillment & Shipping */}
+          <div className="space-y-3 pt-2">
+            {/* Country Select Card */}
+            <div className="p-4 border border-slate-200 rounded-xl bg-slate-50 flex items-center justify-between dark:bg-zinc-900 dark:border-zinc-800">
+                <div className="flex items-center gap-3">
+                    <Package className="h-5 w-5 text-black dark:text-white" />
+                    <span className="text-sm font-medium text-black dark:text-white">Ships to</span>
+                </div>
+                <div className="relative border border-slate-200 dark:border-zinc-800 rounded-lg bg-white dark:bg-zinc-950 px-3 py-1.5 pl-4 shadow-sm hover:border-black dark:hover:border-white transition-colors">
+                  <select 
+                    value={shippingCountry} 
+                    onChange={(e) => setShippingCountry(e.target.value)}
+                    className="w-full min-w-[140px] bg-transparent text-sm font-semibold text-slate-900 cursor-pointer outline-none appearance-none pr-5 transition-colors dark:text-white dark:hover:text-white text-right"
+                  >
+                    <option value="US">United States</option>
+                    <option value="CA">Canada</option>
+                    <option value="GB">United Kingdom</option>
+                    <option value="AU">Australia</option>
+                    <option value="DE">Germany</option>
+                    <option value="FR">France</option>
+                  </select>
+                  <ChevronRight className="absolute right-2 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
+                </div>
+            </div>
+
+            {/* Shipping Cost & ETA Grid */}
+            <div className="grid grid-cols-2 gap-3">
+                <div className="p-4 border border-slate-200 rounded-xl bg-slate-50 dark:bg-zinc-900 dark:border-zinc-800 flex flex-col justify-center">
+                    <p className="text-xs text-slate-500 mb-1.5 dark:text-zinc-400 font-medium tracking-wide">SHIPPING</p>
+                    {isShippingLoading ? (
+                        <div className="h-4 w-16 bg-slate-200 animate-pulse rounded dark:bg-zinc-800"></div>
+                    ) : shippingError ? (
+                        <p className="font-semibold text-black text-sm dark:text-white">—</p>
+                    ) : (
+                        <p className="font-semibold text-black text-sm dark:text-white">
+                          {shippingCost === null ? 'Calculated at checkout' : shippingCost === 0 ? 'Free' : `$${shippingCost.toFixed(2)}`}
+                        </p>
+                    )}
+                </div>
+                <div className="p-4 border border-slate-200 rounded-xl bg-slate-50 dark:bg-zinc-900 dark:border-zinc-800 flex flex-col justify-center">
+                    <p className="text-xs text-slate-500 mb-1.5 dark:text-zinc-400 font-medium tracking-wide">DELIVERY ETA</p>
+                    {isShippingLoading ? (
+                        <div className="h-4 w-16 bg-slate-200 animate-pulse rounded dark:bg-zinc-800"></div>
+                    ) : shippingError ? (
+                        <p className="font-semibold text-red-500 text-sm">Unavailable</p>
+                    ) : (
+                        <p className="font-semibold text-black text-sm dark:text-white">{estimatedDays ? `${estimatedDays} Days` : 'Checkout'}</p>
+                    )}
+                </div>
+            </div>
+
+            {/* Weight Card */}
+            {selectedProduct.weight && (
+               <div className="p-4 border border-slate-200 rounded-xl bg-slate-50 flex items-center justify-between dark:bg-zinc-900 dark:border-zinc-800">
+                   <span className="text-sm font-medium text-slate-500 dark:text-zinc-400">Package Weight</span>
+                   <span className="text-sm font-medium text-black dark:text-white">{(selectedProduct.weight * quantity).toFixed(0)}g</span>
+               </div>
+            )}
+          </div>
+
           {/* Quantity Selector */}
-          <div className="space-y-3">
-            <h4 className="font-medium text-sm text-slate-900 dark:text-white">Quantity</h4>
-            <div className="flex items-center rounded-full border border-slate-200 bg-white p-1 dark:border-zinc-800 dark:bg-zinc-900 w-fit shrink-0">
+          <div className="pt-4 pb-2">
+            <h4 className="font-medium text-sm text-slate-900 dark:text-white mb-3">Quantity</h4>
+            <div className="flex items-center justify-between p-1.5 border border-slate-200 rounded-xl max-w-[140px] bg-white dark:bg-zinc-950 dark:border-zinc-800 shadow-sm">
               <button
                 onClick={() => setQuantity(prev => Math.max(1, prev - 1))}
-                className="flex h-10 w-10 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition-colors dark:text-zinc-400 dark:hover:bg-zinc-800"
+                className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-black transition-colors dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white"
               >
                 <Minus className="h-4 w-4" />
               </button>
-              <span className="w-12 text-center text-sm font-semibold text-slate-900 dark:text-white">{quantity}</span>
+              <span className="text-base font-semibold text-black dark:text-white">{quantity}</span>
               <button
                 onClick={() => setQuantity(prev => prev + 1)}
-                className="flex h-10 w-10 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition-colors dark:text-zinc-400 dark:hover:bg-zinc-800"
+                className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-black transition-colors dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white"
               >
                 <Plus className="h-4 w-4" />
               </button>
             </div>
           </div>
 
-          {/* Shipping Card */}
-          <div className="rounded-2xl border border-slate-200 bg-slate-50 overflow-hidden dark:bg-zinc-900/40 dark:border-zinc-800">
-            <div className="bg-slate-100/50 px-5 py-3 border-b border-slate-200 flex items-center justify-between dark:bg-zinc-900/80 dark:border-zinc-800">
-               <div className="flex items-center gap-2 text-slate-900 dark:text-white font-medium text-sm">
-                  <Package className="h-4 w-4 text-[#2563eb]" />
-                  Shipping Information
-               </div>
-            </div>
-            <div className="p-5 space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4 dark:border-zinc-800">
-                <div className="space-y-1.5 flex-1">
-                  <label className="text-xs text-slate-500 dark:text-zinc-400 font-medium">Destination</label>
-                  <select 
-                    value={shippingCountry} 
-                    onChange={(e) => setShippingCountry(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#2563eb] focus:ring-1 focus:ring-[#2563eb] transition-shadow dark:border-zinc-700 dark:bg-zinc-900 dark:text-white appearance-none"
-                  >
-                    <option value="US">🇺🇸 United States</option>
-                    <option value="CA">🇨🇦 Canada</option>
-                    <option value="GB">🇬🇧 United Kingdom</option>
-                    <option value="AU">🇦🇺 Australia</option>
-                    <option value="DE">🇩🇪 Germany</option>
-                    <option value="FR">🇫🇷 France</option>
-                  </select>
-                </div>
-                <div className="flex flex-row sm:flex-col justify-between sm:justify-center items-center sm:items-end gap-1 flex-1 sm:text-right">
-                   {selectedProduct.weight ? (
-                     <>
-                        <span className="text-xs text-slate-500 dark:text-zinc-400">Unit Weight: {selectedProduct.weight}g</span>
-                        <span className="text-sm font-semibold text-slate-900 dark:text-white">Total: {selectedProduct.weight * quantity}g</span>
-                     </>
-                   ) : (
-                     <span className="text-sm text-slate-500 dark:text-zinc-400">Weight: N/A</span>
-                   )}
-                </div>
-              </div>
-
-              <div className="flex items-end justify-between">
-                <div className="space-y-1">
-                  <span className="block text-xs font-medium text-slate-500 dark:text-zinc-400">Estimated Delivery</span>
-                  {isShippingLoading ? (
-                    <div className="h-5 w-24 bg-slate-200 animate-pulse rounded dark:bg-zinc-800"></div>
-                  ) : shippingError ? (
-                    <span className="text-sm font-medium text-red-500 flex items-center gap-1.5"><AlertCircle className="h-4 w-4"/> Unavailable</span>
-                  ) : (
-                    <span className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-                       <Truck className="h-4 w-4 text-slate-400" />
-                       {estimatedDays ? `${estimatedDays} Days` : 'Calculated at checkout'}
-                    </span>
-                  )}
-                </div>
-                <div className="space-y-1 text-right">
-                  <span className="block text-xs font-medium text-slate-500 dark:text-zinc-400">Shipping Cost</span>
-                  {isShippingLoading ? (
-                    <div className="h-6 w-16 bg-slate-200 animate-pulse rounded dark:bg-zinc-800 ml-auto"></div>
-                  ) : shippingError ? (
-                    <span className="text-sm font-medium text-slate-400">—</span>
-                  ) : (
-                    <span className={`text-lg font-bold ${shippingCost === null ? 'text-slate-400' : 'text-slate-900 dark:text-white'}`}>
-                      {shippingCost === null ? 'Free' : shippingCost === 0 ? 'Free' : `$${shippingCost.toFixed(2)}`}
-                    </span>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-
           {/* Purchase CTA buttons */}
-          <div className="fixed bottom-0 left-0 right-0 z-50 bg-white/95 p-4 shadow-[0_-10px_30px_-15px_rgba(0,0,0,0.15)] lg:shadow-none lg:p-0 backdrop-blur-md border-t border-slate-200 dark:bg-zinc-950/95 dark:border-zinc-900 lg:static lg:border-t-0 lg:bg-transparent lg:backdrop-blur-none flex gap-3">
+          <div className="fixed bottom-0 left-0 right-0 z-50 bg-white/95 p-4 pb-6 shadow-[0_-15px_40px_-15px_rgba(0,0,0,0.15)] lg:shadow-none lg:p-0 lg:pb-0 backdrop-blur-md border-t border-slate-200 dark:bg-zinc-950/95 dark:border-zinc-900 lg:static lg:border-t-0 lg:bg-transparent lg:backdrop-blur-none flex flex-col gap-3">
+             <button
+               onClick={handleBuyNow}
+               className="w-full flex items-center justify-center gap-2 rounded-xl bg-black hover:bg-slate-800 transition-colors py-4 text-base font-bold text-white shadow-sm dark:bg-white dark:text-black dark:hover:bg-gray-200"
+             >
+               Buy Now
+             </button>
              <button
                onClick={handleAddToCart}
-               className="flex-1 flex items-center justify-center gap-2 rounded-xl border-2 border-[#2563eb] bg-white hover:bg-[#2563eb] transition-colors py-4 text-sm font-bold text-[#2563eb] hover:text-white shadow-sm dark:bg-transparent dark:text-white dark:hover:bg-[#2563eb] dark:border-[#2563eb]"
+               className="w-full flex items-center justify-center gap-2 rounded-xl border-2 border-black bg-white hover:bg-slate-50 transition-colors py-4 text-base font-bold text-black shadow-sm dark:bg-black dark:text-white dark:border-white dark:hover:bg-zinc-900"
              >
                <ShoppingBag className="h-5 w-5" />
                Add To Cart
              </button>
-             <button
-               onClick={handleBuyNow}
-               className="flex-1 flex items-center justify-center gap-2 rounded-xl bg-[#2563eb] hover:bg-blue-700 transition-colors py-4 text-sm font-bold text-white shadow-sm"
-             >
-               Buy Now
-             </button>
-          </div>
-
-          {/* Premium Trust Badges */}
-          <div className="pt-6">
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="flex flex-col items-center justify-center text-center gap-2 p-3 rounded-xl border border-slate-100 bg-slate-50 dark:bg-zinc-900/50 dark:border-zinc-800">
-                <Lock className="h-5 w-5 text-slate-700 dark:text-zinc-300" />
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-zinc-400">Secure Checkout</span>
-              </div>
-              <div className="flex flex-col items-center justify-center text-center gap-2 p-3 rounded-xl border border-slate-100 bg-slate-50 dark:bg-zinc-900/50 dark:border-zinc-800">
-                <ShieldCheck className="h-5 w-5 text-slate-700 dark:text-zinc-300" />
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-zinc-400">Buyer Protection</span>
-              </div>
-              <div className="flex flex-col items-center justify-center text-center gap-2 p-3 rounded-xl border border-slate-100 bg-slate-50 dark:bg-zinc-900/50 dark:border-zinc-800">
-                <Truck className="h-5 w-5 text-slate-700 dark:text-zinc-300" />
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-zinc-400">Fast Shipping</span>
-              </div>
-              <div className="flex flex-col items-center justify-center text-center gap-2 p-3 rounded-xl border border-slate-100 bg-slate-50 dark:bg-zinc-900/50 dark:border-zinc-800">
-                <Check className="h-5 w-5 text-slate-700 dark:text-zinc-300" />
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-zinc-400">Order Tracking</span>
-              </div>
-            </div>
           </div>
 
         </div>
@@ -581,46 +565,46 @@ export const ProductDetail: React.FC = () => {
              <button
                 onClick={() => setActiveTab('description')}
                 className={`pb-4 text-sm font-semibold tracking-wide whitespace-nowrap transition-colors relative ${
-                  activeTab === 'description' ? 'text-[#2563eb] dark:text-white' : 'text-slate-500 hover:text-slate-800 dark:text-zinc-400 dark:hover:text-zinc-200'
+                  activeTab === 'description' ? 'text-black dark:text-white' : 'text-slate-500 hover:text-slate-800 dark:text-zinc-400 dark:hover:text-zinc-200'
                 }`}
               >
                 Description
                 {activeTab === 'description' && (
-                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#2563eb] dark:bg-white rounded-t-full"></span>
+                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-black dark:bg-white rounded-t-full"></span>
                 )}
              </button>
              <button
                 onClick={() => setActiveTab('specifications')}
                 className={`pb-4 text-sm font-semibold tracking-wide whitespace-nowrap transition-colors relative ${
-                  activeTab === 'specifications' ? 'text-[#2563eb] dark:text-white' : 'text-slate-500 hover:text-slate-800 dark:text-zinc-400 dark:hover:text-zinc-200'
+                  activeTab === 'specifications' ? 'text-black dark:text-white' : 'text-slate-500 hover:text-slate-800 dark:text-zinc-400 dark:hover:text-zinc-200'
                 }`}
               >
                 Specifications
                 {activeTab === 'specifications' && (
-                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#2563eb] dark:bg-white rounded-t-full"></span>
+                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-black dark:bg-white rounded-t-full"></span>
                 )}
              </button>
              <button
                 onClick={() => setActiveTab('shipping')}
                 className={`pb-4 text-sm font-semibold tracking-wide whitespace-nowrap transition-colors relative ${
-                  activeTab === 'shipping' ? 'text-[#2563eb] dark:text-white' : 'text-slate-500 hover:text-slate-800 dark:text-zinc-400 dark:hover:text-zinc-200'
+                  activeTab === 'shipping' ? 'text-black dark:text-white' : 'text-slate-500 hover:text-slate-800 dark:text-zinc-400 dark:hover:text-zinc-200'
                 }`}
               >
                 Shipping & Returns
                 {activeTab === 'shipping' && (
-                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#2563eb] dark:bg-white rounded-t-full"></span>
+                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-black dark:bg-white rounded-t-full"></span>
                 )}
              </button>
              <button
                 onClick={() => setActiveTab('reviews')}
                 className={`pb-4 text-sm font-semibold tracking-wide whitespace-nowrap transition-colors relative flex items-center gap-2 ${
-                  activeTab === 'reviews' ? 'text-[#2563eb] dark:text-white' : 'text-slate-500 hover:text-slate-800 dark:text-zinc-400 dark:hover:text-zinc-200'
+                  activeTab === 'reviews' ? 'text-black dark:text-white' : 'text-slate-500 hover:text-slate-800 dark:text-zinc-400 dark:hover:text-zinc-200'
                 }`}
               >
                 Reviews 
                 <span className="bg-slate-100 text-slate-600 dark:bg-zinc-800 dark:text-zinc-300 py-0.5 px-2 rounded-full text-xs">{selectedProduct.numReviews || 128}</span>
                 {activeTab === 'reviews' && (
-                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#2563eb] dark:bg-white rounded-t-full"></span>
+                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-black dark:bg-white rounded-t-full"></span>
                 )}
              </button>
           </div>
@@ -637,7 +621,7 @@ export const ProductDetail: React.FC = () => {
                 {selectedProduct.features && selectedProduct.features.length > 0 ? (
                   selectedProduct.features.map((feat, idx) => (
                     <div key={idx} className="flex items-start gap-3 border-b border-slate-100 dark:border-zinc-800 pb-4">
-                       <Check className="h-5 w-5 text-[#2563eb] shrink-0 mt-0.5" />
+                       <Check className="h-5 w-5 text-black dark:text-white shrink-0 mt-0.5" />
                        <span className="text-slate-700 dark:text-zinc-300">{feat}</span>
                     </div>
                   ))
