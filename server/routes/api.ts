@@ -9,6 +9,7 @@ import paypalRoutes from './paypalRoutes';
 import adminRoutes from './adminRoutes';
 import aliexpressRoutes from './aliexpressRoutes';
 import { Order } from '../models/Order';
+import { protect, admin } from '../middleware/auth';
 
 import storefrontRoutes from './storefrontRoutes';
 
@@ -25,7 +26,7 @@ apiRouter.use('/admin', adminRoutes);
 apiRouter.use('/aliexpress', aliexpressRoutes);
 apiRouter.use('/storefront', storefrontRoutes);
 
-apiRouter.post('/test-order', async (req: any, res: any) => {
+apiRouter.post('/test-order', protect, admin, async (req: any, res: any) => {
   try {
     const { items, shippingAddress, subtotal, discountAmount, shippingCost, total } = req.body;
     
@@ -147,7 +148,7 @@ apiRouter.post('/shipping/calculate', async (req, res) => {
   }
 });
 
-apiRouter.get('/shipping/admin-cache', async (req, res) => {
+apiRouter.get('/shipping/admin-cache', protect, admin, async (req, res) => {
   try {
      const vid = req.query.vid as string;
      if (!vid) return res.status(400).json({ error: 'Missing vid' });
@@ -160,7 +161,7 @@ apiRouter.get('/shipping/admin-cache', async (req, res) => {
   }
 });
 
-apiRouter.get('/shipping/all-caches', async (req, res) => {
+apiRouter.get('/shipping/all-caches', protect, admin, async (req, res) => {
   try {
      const caches = await ShippingCache.find({});
      res.json({ success: true, caches });
@@ -170,7 +171,7 @@ apiRouter.get('/shipping/all-caches', async (req, res) => {
 });
 
 import { CJShippingService } from '../services/cjShippingService';
-apiRouter.post('/shipping/sync-variant', async (req, res) => {
+apiRouter.post('/shipping/sync-variant', protect, admin, async (req, res) => {
   try {
       const { vid, countryCode } = req.body;
       if (!vid || !countryCode) {
