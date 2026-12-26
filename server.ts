@@ -9,6 +9,7 @@ import { seedDB } from './server/config/seed';
 import apiRouter from './server/routes/api';
 import aliexpressRoutes from './server/routes/aliexpressRoutes';
 import { errorHandler } from './server/middleware/errorHandler';
+import { protect, admin } from './server/middleware/auth';
 import { startTrackingCron } from './server/cron/trackingSync';
 import { startShippingSyncJob } from './server/jobs/shippingSyncJob';
 
@@ -43,7 +44,7 @@ async function startServer() {
   app.use('/api/aliexpress', aliexpressRoutes);
   
   // Auditing script route
-  app.get('/api/admin/dev-category-audit', async (req, res) => {
+  app.get('/api/admin/dev-category-audit', protect, admin, async (req, res) => {
     try {
       const { Product } = await import('./server/models/Product');
       const products = await Product.find({});
