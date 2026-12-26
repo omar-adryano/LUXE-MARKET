@@ -1,20 +1,43 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# Luxe Market — Full-Stack Commerce Application
 
-# Run and deploy your AI Studio app
+A full-stack commerce project built with a React/Vite storefront and an Express API. The repository includes MongoDB models and services for catalog, orders, shipping, and external commerce integrations.
 
-This contains everything you need to run your app locally.
+## Technology
 
-View your app in AI Studio: https://ai.studio/apps/02ebcc90-c6e4-452c-8c6c-5a82cd0f2937
+- React 18, TypeScript, Vite, and Tailwind CSS
+- Express 4 and Node.js
+- MongoDB with Mongoose
+- JWT-based authentication middleware
+- PayPal and Stripe client/server packages
+- Socket.IO, scheduled jobs, and email integration
 
-## Run Locally
+## Run locally
 
-**Prerequisites:**  Node.js
+~~~bash
+npm install
+~~~
 
+Create a local `.env` file using `.env.example` as a reference, then configure real credentials in your local environment. Do not commit secrets.
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+~~~bash
+npm run dev
+~~~
+
+## Build
+
+~~~bash
+npm run build
+npm start
+~~~
+
+## Security status
+
+This repository is undergoing a security and maintainability review. Administrative audit and shipping-management endpoints have been restricted to authenticated administrators, and JWT authentication now requires an explicitly configured `JWT_SECRET`.
+
+**Important:** The repository history previously contained a hard-coded JWT fallback value. Configure a new, strong, unique `JWT_SECRET` in every deployed environment and invalidate tokens signed with the old value. Updating the current source does not erase historical commits.
+
+The latest dependency installation reported multiple npm audit vulnerabilities, including critical findings. The project must not be considered production-ready until dependency vulnerabilities and all API authorization paths have been reviewed and resolved.
+
+## Project status
+
+Development project under active review. Build and security checks should be treated as ongoing; this README does not claim production readiness or successful payment-provider configuration.
