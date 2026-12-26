@@ -7,7 +7,13 @@ export interface AuthRequest extends Request {
   user?: any;
 }
 
-const JWT_SECRET = process.env.JWT_SECRET || 'supersecret_jwt_high_density_token_key';
+const JWT_SECRET = process.env.JWT_SECRET;
+
+function ensureJwtSecret(next: NextFunction): boolean {
+  if (JWT_SECRET) return true;
+  next(new APIError('Server authentication is not configured', 500));
+  return false;
+}
 
 // Authenticate and protect routers
 export async function protect(
@@ -29,8 +35,10 @@ export async function protect(
     return;
   }
 
+  if (!ensureJwtSecret(next)) return;
+
   try {
-    const decoded: any = jwt.verify(token, JWT_SECRET);
+    const decoded: any = jwt.verify(token, JWT_SECRET!);
     
     // Find matching user, excluding password field
     const user = await User.findById(decoded.id);
@@ -67,8 +75,10 @@ export async function optionalProtect(
     return;
   }
 
+  if (!ensureJwtSecret(next)) return;
+
   try {
-    const decoded: any = jwt.verify(token, JWT_SECRET);
+    const decoded: any = jwt.verify(token, JWT_SECRET!);
     const user = await User.findById(decoded.id);
     if (user) {
       req.user = user;
